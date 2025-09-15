@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Momentum - Seguimiento de Actividades Diarias",
+  title: "Agentic Coding Boilerplate",
   description:
-    "Planifica tu tiempo, registra tu progreso y mantén el momentum en tus actividades personales y de aprendizaje. Sistema de seguimiento inteligente para actividades de horas y tareas binarias.",
+    "Complete agentic coding boilerplate with authentication, database, AI integration, and modern tooling - perfect for building AI-powered applications and autonomous agents by Leon van Zyl",
 };
 
 export default function RootLayout({
