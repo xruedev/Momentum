@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { objective, activity, dailyRecord, calendarDay } from "@/lib/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, or } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { calculateHomeData } from "@/lib/objective-utils";
 import { getTodayString } from "@/lib/date-utils";
@@ -39,7 +39,10 @@ export async function GET(request: NextRequest) {
       .leftJoin(objective, eq(dailyRecord.objectiveId, objective.id))
       .leftJoin(activity, eq(dailyRecord.activityId, activity.id))
       .where(
-        objective ? eq(objective.userId, session.user.id) : eq(activity.userId, session.user.id)
+        or(
+          eq(objective.userId, session.user.id),
+          eq(activity.userId, session.user.id)
+        )
       );
 
     // Get all calendar days for the user

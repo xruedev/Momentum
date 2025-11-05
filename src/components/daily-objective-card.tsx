@@ -15,7 +15,6 @@ interface DailyObjectiveCardProps {
 
 export function DailyObjectiveCard({ objective, onUpdate }: DailyObjectiveCardProps) {
   const [hoursInput, setHoursInput] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
 
   const handleAddHours = async () => {
     const hours = parseFloat(hoursInput);
@@ -37,34 +36,13 @@ export function DailyObjectiveCard({ objective, onUpdate }: DailyObjectiveCardPr
       if (response.ok) {
         onUpdate();
         setHoursInput("");
-        setIsAdding(false);
       }
     } catch (error) {
       console.error("Error adding hours:", error);
     }
   };
 
-  const handleQuickAdd = async (hours: number) => {
-    try {
-      const response = await fetch("/api/daily-records", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          objectiveId: objective.id,
-          date: new Date().toISOString().split('T')[0],
-          hoursCompleted: hours,
-        }),
-      });
-
-      if (response.ok) {
-        onUpdate();
-      }
-    } catch (error) {
-      console.error("Error adding hours:", error);
-    }
-  };
+  // Quick add removed in favor of a single inline custom time input
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('es-ES', {
@@ -97,43 +75,11 @@ export function DailyObjectiveCard({ objective, onUpdate }: DailyObjectiveCardPr
           </div>
         </div>
 
-        {/* Quick Add Buttons */}
+        {/* Add Time - Inline custom input */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Añadir tiempo</span>
-            <div className="flex gap-1">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleQuickAdd(0.5)}
-                className="h-8 w-8 p-0"
-              >
-                +0.5h
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleQuickAdd(1)}
-                className="h-8 w-8 p-0"
-              >
-                +1h
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleQuickAdd(2)}
-                className="h-8 w-8 p-0"
-              >
-                +2h
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Custom Hours Input */}
-        <div className="space-y-2">
-          {isAdding ? (
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center w-2/3 max-w-[260px]">
               <Input
                 type="number"
                 step="0.5"
@@ -141,68 +87,20 @@ export function DailyObjectiveCard({ objective, onUpdate }: DailyObjectiveCardPr
                 value={hoursInput}
                 onChange={(e) => setHoursInput(e.target.value)}
                 placeholder="Horas"
-                className="flex-1"
+                className="flex-1 h-8"
               />
               <Button
                 size="sm"
                 onClick={handleAddHours}
                 disabled={!hoursInput || parseFloat(hoursInput) <= 0}
               >
-                <Plus className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setIsAdding(false);
-                  setHoursInput("");
-                }}
-              >
-                <Minus className="h-4 w-4" />
+                Añadir
               </Button>
             </div>
-          ) : (
-            <Button
-              variant="outline"
-              onClick={() => setIsAdding(true)}
-              className="w-full"
-            >
-              <Clock className="h-4 w-4 mr-2" />
-              Añadir tiempo personalizado
-            </Button>
-          )}
-        </div>
-
-        {/* Global Progress */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Progreso global</span>
-            <span className="font-medium">
-              {objective.totalHoursCompleted.toFixed(1)}h / {objective.totalHours.toFixed(1)}h
-            </span>
-          </div>
-          <Progress value={objective.globalProgress} className="h-2" />
-          <div className="text-xs text-muted-foreground text-center">
-            {objective.globalProgress.toFixed(1)}% completado
           </div>
         </div>
 
-        {/* Objective Info */}
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div className="text-center">
-            <div className="font-medium">{objective.weeklyHours}h</div>
-            <div className="text-xs text-muted-foreground">por semana</div>
-          </div>
-          <div className="text-center">
-            <div className="font-medium">{objective.weeksRemaining}</div>
-            <div className="text-xs text-muted-foreground">semanas restantes</div>
-          </div>
-        </div>
-
-        {/* End Date */}
-        <div className="text-center text-sm text-muted-foreground">
-          Fecha fin: {formatDate(objective.endDate)}
-        </div>
+        {/* End date hidden in daily view */}
       </CardContent>
     </Card>
   );

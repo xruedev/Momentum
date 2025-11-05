@@ -82,12 +82,17 @@ export async function POST(request: NextRequest) {
     let result;
     if (existingRecord.length > 0) {
       // Update existing record
+      // For objectives, add to existing hours; for activities, update completion status
+      const updatedHours = objectiveId && hoursCompleted !== undefined
+        ? (parseFloat(existingRecord[0].hoursCompleted || '0') + hoursCompleted).toString()
+        : (hoursCompleted ? hoursCompleted.toString() : null);
+      
       result = await db
         .update(dailyRecord)
         .set({
-          hoursCompleted: hoursCompleted ? hoursCompleted.toString() : null,
-          isCompleted: isCompleted,
-          notes,
+          hoursCompleted: updatedHours,
+          isCompleted: isCompleted !== undefined ? isCompleted : existingRecord[0].isCompleted,
+          notes: notes !== undefined ? notes : existingRecord[0].notes,
           updatedAt: new Date(),
         })
         .where(eq(dailyRecord.id, existingRecord[0].id))

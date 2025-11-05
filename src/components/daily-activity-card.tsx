@@ -3,8 +3,8 @@
 import { ActivityWithProgress } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { CheckCircle, Calendar } from "lucide-react";
+import { CheckCircle } from "lucide-react";
+import { useMemo, useState } from "react";
 
 interface DailyActivityCardProps {
   activity: ActivityWithProgress;
@@ -12,7 +12,24 @@ interface DailyActivityCardProps {
 }
 
 export function DailyActivityCard({ activity, onUpdate }: DailyActivityCardProps) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [isCompletedTodayOptimistic, setIsCompletedTodayOptimistic] = useState(activity.isCompletedToday);
+
+  const todayIsInFrequency = useMemo(() => {
+    const todayIndex = new Date().getDay();
+    return activity.frequency.includes(todayIndex);
+  }, [activity.frequency]);
+
+  // Weekly progress is removed from Daily card
+
   const handleToggleCompletion = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+
+    // Optimistic update
+    const nextCompleted = !isCompletedTodayOptimistic;
+    setIsCompletedTodayOptimistic(nextCompleted);
+
     try {
       const response = await fetch("/api/daily-records", {
         method: "POST",
@@ -22,20 +39,27 @@ export function DailyActivityCard({ activity, onUpdate }: DailyActivityCardProps
         body: JSON.stringify({
           activityId: activity.id,
           date: new Date().toISOString().split('T')[0],
-          isCompleted: !activity.isCompletedToday,
+          isCompleted: nextCompleted,
         }),
       });
 
       if (response.ok) {
         onUpdate();
+      } else {
+        // revert on failure
+        setIsCompletedTodayOptimistic(!nextCompleted);
       }
     } catch (error) {
       console.error("Error updating activity:", error);
+      // revert on error
+      setIsCompletedTodayOptimistic(!nextCompleted);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
-    <Card className="w-full">
+    <Card className={`w-full ${isCompletedTodayOptimistic ? "border-2 border-emerald-500" : ""}`}>
       <CardHeader className="pb-3">
         <CardTitle className="text-lg font-semibold">{activity.name}</CardTitle>
         {activity.description && (
@@ -43,39 +67,21 @@ export function DailyActivityCard({ activity, onUpdate }: DailyActivityCardProps
         )}
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Frequency */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Frecuencia</span>
-            <span className="font-medium">{activity.frequencyText}</span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Calendar className="h-3 w-3" />
-            <span>Días seleccionados: {activity.frequency.length}</span>
-          </div>
+        {/* Frequency (compact) */}
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Frecuencia {activity.frequency.length} días</span>
+          <span className="font-medium truncate max-w-[60%] text-right">{activity.frequencyText}</span>
         </div>
 
-        {/* This Week Progress */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Esta semana</span>
-            <span className="font-medium">
-              {activity.thisWeekCompletions}/{activity.thisWeekTarget}
-            </span>
-          </div>
-          <Progress value={activity.weekProgress} className="h-2" />
-          <div className="text-xs text-muted-foreground text-center">
-            {activity.weekProgress.toFixed(1)}% completado
-          </div>
-        </div>
+        {/* Weekly progress removed in Daily card */}
 
         {/* Today's Status */}
         <div className="flex items-center space-x-2 text-sm">
           <div className={`w-2 h-2 rounded-full ${
-            activity.isCompletedToday ? "bg-green-500" : "bg-gray-400"
+            isCompletedTodayOptimistic ? "bg-green-500" : "bg-gray-400"
           }`} />
           <span className="text-muted-foreground">
-            {activity.isCompletedToday ? "Completado hoy" : "Pendiente hoy"}
+            {isCompletedTodayOptimistic ? "Completado hoy" : "Pendiente hoy"}
           </span>
         </div>
 
@@ -83,9 +89,10 @@ export function DailyActivityCard({ activity, onUpdate }: DailyActivityCardProps
         <Button
           onClick={handleToggleCompletion}
           className="w-full"
-          variant={activity.isCompletedToday ? "outline" : "default"}
+          variant={isCompletedTodayOptimistic ? "outline" : "default"}
+          disabled={isSaving}
         >
-          {activity.isCompletedToday ? (
+          {isCompletedTodayOptimistic ? (
             <>
               <CheckCircle className="h-4 w-4 mr-2" />
               Completado
@@ -93,22 +100,10 @@ export function DailyActivityCard({ activity, onUpdate }: DailyActivityCardProps
           ) : (
             <>
               <CheckCircle className="h-4 w-4 mr-2" />
-              Marcar completado
+              {isSaving ? "Guardando..." : "Marcar completado"}
             </>
           )}
         </Button>
-
-        {/* Total Stats */}
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div className="text-center">
-            <div className="font-medium">{activity.totalWeeks}</div>
-            <div className="text-xs text-muted-foreground">semanas</div>
-          </div>
-          <div className="text-center">
-            <div className="font-medium">{activity.totalTimes}</div>
-            <div className="text-xs text-muted-foreground">veces</div>
-          </div>
-        </div>
       </CardContent>
     </Card>
   );

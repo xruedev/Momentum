@@ -81,23 +81,10 @@ export function getThisWeekCompletions(
  */
 export function getThisWeekTarget(
   activity: Activity,
-  today: string
+  _today: string
 ): number {
-  const todayDate = new Date(today);
-  const weekStart = getWeekStart(todayDate);
-  const weekEnd = getWeekEnd(todayDate);
-  
-  let target = 0;
-  const currentDate = new Date(weekStart);
-  
-  while (currentDate <= weekEnd) {
-    if (shouldDoActivityOnDate(activity, currentDate)) {
-      target++;
-    }
-    currentDate.setDate(currentDate.getDate() + 1);
-  }
-  
-  return target;
+  // As per product decision, denominator equals selected frequency days
+  return activity.frequency.length;
 }
 
 /**
